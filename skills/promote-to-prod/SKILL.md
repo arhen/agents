@@ -52,7 +52,9 @@ transformer is PR-only: never push directly to its `development` or `main`, and
 never merge your own PR. Prepare its promotion PR for the owner. Newly merged
 `main` code is used on the next production Prefect run, with no separate build
 step. Do not remove that gate by changing this skill; current workspace/repo
-instructions still require it.
+instructions still require it. The owner may lift "never merge your own PR" for one
+release with explicit merge consent; then follow
+[Promotion PR review — bounded, no loops](#promotion-pr-review--bounded-no-loops).
 
 ## Branch map
 
@@ -376,6 +378,72 @@ that said "promote … and deploy"), proceed with allowed application production
 pushes after verification without a redundant approval question. Pipeline owner
 merge and unresolved prechecks remain required; invocation never bypasses the
 transformer's PR-only publishing rules.
+
+## Promotion PR review — bounded, no loops
+
+The 2026-11-15 release spent hours in a PR → bot review → fix PR → bot review loop.
+These rules keep the next one bounded.
+
+**Facts about the reviewer bot (`Claude PR Review`, frnd-orchestration and frnd-web):**
+- It reviews a PR **once** ("one-per-PR policy"): later pushes are `skipped`. A new PR
+  gets a fresh full review. So every extra PR you open is another full round.
+- On a promotion PR (`development` → `main`) most findings are **evidence and governance**
+  (cluster state as query output, After-merge owners, ledger rows), not code. Code
+  findings were already reviewed once on their feature PRs.
+- `/review` as a PR comment re-runs it on demand. Do not post it unless the owner asks.
+- GitHub Actions `check` / `single-head` jobs can fail with "recent account payments have
+  failed" (billing). That is not a code result: run the same checks locally from
+  `.github/workflows/*.yml` and record the output.
+
+**Rules:**
+1. **Prepare the evidence before opening the promotion PR.** The bot asks for it every
+   time. Put it in the PR body up front, as query output, not prose:
+   - per cluster, as `frndos_transformer`, read-only (`readonly=1`), run inside the
+     production Prefect worker container with its own Secret blocks (credentials never
+     leave the box; the data-service app user is row-policy-filtered and sees 0 mart
+     rows): `alembic_version`, `system.columns` for new columns, `system.row_policies`
+     for new tables, `SHOW GRANTS` for DDL / row-policy privileges;
+   - per-cluster `argMax(contract, converged_at)` from each `staging_<ws>.__schema_state`;
+   - every `docs/OUTSTANDING.md` gate the diff touches, with the evidence that clears it
+     (e.g. production `ZERNIO_PLATFORMS`, `zernio-enabled-<env>` Variable);
+   - owned After-merge steps (schema-sync apply, one-off correction scripts with
+     dry-run → backup → apply, operator migrations) and data-service's handling of any
+     callback-shape change (cite the deployed code).
+2. **Never open a second fix PR for review findings.** Fix on the **same** PR branch
+   when the repo rules allow it, or on one fix PR to `development` at most, then fold it
+   into the existing promotion branch (merge `development` into the release branch; the
+   promotion PR's tree must equal `development`). Do not open a third PR for the fix
+   PR's own review.
+3. **Classify, then stop.** must-fix (security, data loss, wrong behaviour) → fix.
+   Evidence / governance → PR body + reply. Low / nit → fix if cheap, else reply with
+   rationale. Reply to every thread with the reply endpoint, resolve only addressed ones.
+4. **Bounded watch.** Record before the first round: max **3** fix rounds per PR, a
+   deadline (default 2 h; bot rounds take 20–40 min), and the merge gate (head SHA
+   pinned, 0 unresolved threads on the latest head after the bot reviewed it or skipped
+   it under the one-per-PR policy, mergeable, local CI checks pass). When the window or
+   rounds run out, stop and report the exact blockers. Never start another round to
+   "see if it passes".
+5. **Merge only with explicit owner consent for this release**, pinned to the checked
+   head: `gh pr merge <n> --merge --match-head-commit <sha>`. No `--admin`. Use
+   `--merge` (not squash) on the promotion PR so `main`'s tree stays identical to
+   `development`.
+6. **Delegate review fixes in parallel**, one subagent per repo PR, with the thread
+   list, hard limits (no new PRs, no merge, no cluster/Prefect calls) and the evidence
+   already gathered. Verify their claims yourself (diff, tests, checks, thread state)
+   before merging.
+
+**Other traps from 2026-11-15:**
+- **Amplify 220 MiB SSR bundle cap.** Staging web deploys via podman, not Amplify, so the
+  cap is never tested before production. In Step 5, check the last staging
+  `.next/standalone` + `.next/static` sizes (logged by `Deploy (staging)`), and on any
+  Amplify failure download the job's `artifactsUrl` and measure `compute/` before
+  changing anything. frnd-web now prunes untraced `node_modules` on Amplify
+  (`scripts/prune-amplify-output.mjs`, `scripts/verify-amplify-bundle.sh`).
+- **Scratch dirs.** `/tmp` worktrees were cleaned mid-release. Keep trial-merge worktrees
+  and notes under the workspace (`.worktrees/`, `.logs/`), not `/tmp`.
+- **AI internal-token guard** (frnd-ai-services #510): AI deploys **after** API and
+  data-service. Prove it end to end: no token 401, token 200, and no `internal auth
+  refused` from real callers in the AI log.
 
 ## Step 7 — Close the drift
 
