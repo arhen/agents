@@ -1,21 +1,75 @@
 ---
 name: herdr
-description: "Control Herdr, a terminal multiplexer for coding agents. Use only when the user explicitly mentions Herdr or asks to use Herdr to inspect or control panes, tabs, workspaces, commands, or another agent. Do not use merely because a task could benefit from a background terminal, delegation, or parallel work. Requires HERDR_ENV=1."
+description: "Control Herdr, a terminal multiplexer for coding agents. Use only when the user explicitly mentions Herdr or asks to use Herdr to inspect or control panes, tabs, workspaces, commands, or another agent. Do not use merely because a task could benefit from a background terminal, delegation, or parallel work. Requires a Herdr context: HC_TERMINAL_ID (desktop app) or HERDR_ENV=1 (legacy multiplexer)."
 ---
 
 # Herdr
 
-Herdr organizes terminals into workspaces, tabs, and panes, recognizes coding agents running inside panes, and exposes the current session through the `herdr` CLI.
+Herdr ships as two installations that share the name but not their CLI, socket, or context variables:
 
-Before issuing any control command, verify that this agent is running inside a Herdr-managed pane:
+- **Native Herdr** — the desktop app `herdr-app` drawing terminals run by `herdr-core` (`hc`). Context: `HC_TERMINAL_ID`, `HC_TERMINAL_SOCKET`.
+- **Legacy multiplexer** — the `herdr` CLI and its own server. Context: `HERDR_ENV=1`, `HERDR_WORKSPACE_ID`, `HERDR_PANE_ID`.
+
+Before any control command, find out which one you are in:
 
 ```bash
-test "${HERDR_ENV:-}" = 1
+if [ -n "${HC_TERMINAL_ID:-}" ]; then echo native
+elif [ "${HERDR_ENV:-}" = 1 ]; then echo legacy
+else echo outside
+fi
 ```
 
-If the check fails, say that you are not running inside Herdr and stop. Do not inspect or control the focused Herdr session from outside Herdr.
+`outside` means this agent does not run inside Herdr: say so and stop. Do not inspect or control Herdr from outside it.
 
-When the check passes, the `herdr` binary in `PATH` talks to the current session. Use it to inspect neighboring work, create terminal layout, start agents and commands, read output, and wait for state changes.
+Never mix the two paths. A missing legacy server does not mean Herdr is down; the desktop app keeps its terminals in `herdr-core`. Do not start the legacy server, and never stop, signal, or restart the app or the core.
+
+Both CLIs carry their own manual, and installed help is the authority:
+
+```bash
+hc --skill          # herdr-core: terminals, agents, waits, messages
+herdr-app --skill   # the window: spaces, tabs, panes, screenshots, mods
+hc <command> --help
+herdr-app commands
+```
+
+Do not run bare `hc` for discovery (it opens a picker and attaches) or bare `herdr-app` (it opens the window).
+
+## Native Herdr
+
+Your address is `$HC_TERMINAL_ID`, not a pane ID. The window holds layout; `hc` holds terminals. Inspect first, changing nothing:
+
+```bash
+hc ls                      # live terminals: address, agent, status, turn, where
+herdr-app ls               # spaces > tabs > terminals, with each hc address and pane ID
+herdr-app status           # focused space/tab/pane, layout, overlays, errors
+hc get <t>                 # one terminal: argv, cwd, foreground, state, status
+hc read <t> --lines 120    # its screen and history
+```
+
+An address is `t7`, a name such as `review`, or `machine/t7` for another machine. Statuses are `idle`, `working`, `blocked`, `done`, `error`. Pane IDs from `herdr-app ls` are for window commands only; give its `terminal` field to `hc`.
+
+Do what the user asked, then read the result:
+
+```bash
+hc send <t> "text"         # paste and Enter; waits out the person's unfinished draft
+hc keys <t> esc
+hc interrupt <t>           # stop its current turn, not the process
+hc wait <t>                # until it stops working or exits
+hc read <t> --lines 100
+```
+
+Prefer `hc wait` over sleeping or polling. Name new work, scope it exactly, and keep it in the background so its screen does not stream into your output:
+
+```bash
+hc run --bg --name review --cwd "$PWD" claude "Review only src/x.rs; report with hc send $HC_TERMINAL_ID when done or stuck."
+hc run --bg --rm --name tests cargo test
+```
+
+`hc send` types into a live agent or a person's terminal and can land in the middle of their typing. Send only the message or command the user asked for, never to an unrelated session, and use `--force` only when the user wants its dialog answered. `herdr-app do ...` changes what the person sees: use it only when they ask for new spaces, tabs, splits, or focus, with explicit names and IDs read from `ls`. Kill and remove only terminals you started.
+
+---
+
+Everything below documents the legacy `herdr` multiplexer. Follow it only when the check above selected `legacy`.
 
 ## Learn the current CLI
 
