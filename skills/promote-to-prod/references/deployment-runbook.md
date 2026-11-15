@@ -10,7 +10,7 @@ unresolved. Record pass/fail, machine identity, checked refs and timestamps. Obt
 missing login/access/operator decisions early, then repeat the failed checks.
 Candidate-specific migration/flag decisions are additional gates after review.
 
-Resolve machines from `herdr machine list --json` when running inside Herdr (`HERDR_ENV=1`); load the Herdr skill first. Do not take over an occupied pane or change focus. Existing SSH config/keys may already provide access: inspect before telling the owner to deploy manually. If outside Herdr, do not inspect its focused session; use known SSH targets or ask for access.
+Resolve machines from `hc machine ls --json` when running inside Herdr (`HC_TERMINAL_ID` is set); load the Herdr skill first. Do not take over an occupied pane or change focus. Existing SSH config/keys may already provide access: inspect before telling the owner to deploy manually. If outside Herdr, do not inspect its focused session; use known SSH targets or ask for access.
 
 Owner-confirmed mapping (2026-10-14; verify live, do not assume unchanged):
 

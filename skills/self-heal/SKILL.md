@@ -49,11 +49,10 @@ Out-of-scope bug → report it to the user in one line and move on. Do not heal.
 
 Recursion guard: if `SELF_HEAL=1` is set in the environment, skip this skill entirely.
 
-Prefer herdr when `HERDR_ENV=1`:
+Prefer herdr when `HC_TERMINAL_ID` is set:
 
 ```bash
-herdr pane split --current --direction right --cwd "<owning-repo>" --no-focus
-herdr pane run --pane <pane_id> "SELF_HEAL=1 pi -p 'Read ~/.agents/self-heal-queue/<ts>-<slug>.md and fix the target. Verify the fix works (load it, run it, or bun test) BEFORE committing. Then follow the commit rules in the bundle.'"
+hc run --bg --name "heal-<slug>" --cwd "<owning-repo>" "SELF_HEAL=1 pi -p 'Read ~/.agents/self-heal-queue/<ts>-<slug>.md and fix the target. Verify the fix works (load it, run it, or bun test) BEFORE committing. Then follow the commit rules in the bundle.'"
 ```
 
 Otherwise tmux:
