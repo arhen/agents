@@ -73,6 +73,10 @@ Priority:
 4. Fallback: `web-search` skill — `node ~/.agents/skills/web-search/search.mjs "<query>" --purpose "<why>"` (defaults to which provider's model currently used; `--provider` overrides).
 5. If all unavailable, do NOT web search — report back to user.
 
+## Secrets
+
+Never `bw get`, never `op`. Follow `~/.config/agent-access/NOTES.md` (private, not in this repo).
+
 ## Browser
 
 - **Visual sim, visual critique, screenshot, "does this look right"** → `browser-use` on real Chrome.
