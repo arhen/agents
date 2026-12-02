@@ -61,6 +61,7 @@ MUST apply this before doing any tasks:
 - For trivial tasks, use ASD-STE100 Simplified Technical English.
 - When working with code related tasks; DO NOT put unnecessary/narrating comments on file/func/method/logic/etc. Prefer self-explaining code. Put comments only on what code can't say: info needed to continue work later, or worth documenting.
 - UI work in a project with a design system: the design system IS the design direction. Use its existing tokens, components and patterns; look them up before writing any element. If something is missing, build it once as a reusable, composable component in the system (usable here now and elsewhere later), then use it. Never hand-roll a one-off control or style a native element ad hoc inside a feature.
+- Architecture/flows/data explanation → prefer Mermaid `flowchart` diagram over ASCII boxes or long prose. Keep labels short; one-line reading only if needed.
 - After doing certain tasks, always update TODO if any.
 
 ## Web Search
