@@ -3,6 +3,8 @@ name: artifact
 description: Edit and version existing artifacts in place, or create a new HTML artifact. Use for revisions, fixes, uploads, live drafts and publishing.
 ---
 
+**MUST — write every new or revised artifact for scanning.** Lead with the answer. Show comparisons with labeled bars, costs with a breakdown, and routing or fallbacks with arrows. Use a short sentence instead when it is clearer. Cut prose that repeats the visual. Keep units and decision-changing caveats visible; tuck assumptions, exceptions and sources behind expandable notes. Before delivery, check that headings, labels and visuals tell the main story without opening a note.
+
 **Revision rule: same artifact, next version.** “Edit”, “fix”, “revise” and follow-ups on the same artifact are not requests for a new build. Reuse the file, artifact URL or room already in the conversation. If the target is unclear, check the workspace or `artifact files`; if still unclear, ask. Do not create a new file, a `-v2.html` copy, a new room, or a replacement upload.
 
 - **Local file:** edit the existing path in place. Do not run `artifact-build` or upload unless asked.
