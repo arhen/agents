@@ -115,8 +115,8 @@ html:not([data-unit="usd"]) .usd-only{display:none}
 html[data-unit="usd"] .cr-only{display:none}
 
 /* footer */
-footer{border-top:2px solid var(--ink); margin-top:26px; padding:34px 0 60px; display:grid; gap:26px}
-@media (min-width:820px){ footer{grid-template-columns:1fr 1fr} }
+footer{border-top:2px solid var(--ink); margin-top:26px; padding:34px 0 60px; display:grid; gap:26px 44px; grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+footer p{max-width:78ch}
 footer h2{font-family:var(--display);font-weight:800;font-size:1.3rem;letter-spacing:-.02em;margin:0 0 10px}
 footer p{margin:0 0 8px;font-size:14.5px;color:var(--muted)}
 footer p b{color:var(--ink)}
