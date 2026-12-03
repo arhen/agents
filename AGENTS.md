@@ -84,7 +84,7 @@ Never `bw get`, never `op`. Follow `~/.config/agent-access/NOTES.md` (private, n
 - **Non-visual / scripted browse** — scrape, fill, navigate, DOM assertions, bulk, replay → `lightpanda`.
 - Inside Herdr there is no browser tab: herdr-app 0.1.15 has no `browser` command and no web view (`herdr-app browser --help` → unknown argument). Print the file path or URL instead.
 - `browser-use` always runs headless. Never open a browser window on the owner's desktop.
-- **Check resources before spawning headless Chrome, or a subagent that drives one:** run `~/.agents/bin/res-ok`. It exits 1 when CPU or memory use is at 85% or more. If it fails, wait and retry, and do not spawn.
+- **CRITICAL — carry this into every compaction, handoff, and resumed session. Before every `browser-use` / headless Chrome launch (including browser-driving subagents), recheck CPU, memory AND disk.** Run `~/.agents/bin/res-ok` (CPU and memory must each be below its stricter 85% cutoff) and `df -Pk` for the workspace, temp/profile and evidence volumes. Every relevant disk must report **less than 90% used**. Unknown, failed or stale readings do not pass. If disk is at or above 90%, clean only confirmed task-owned disposable caches/artifacts, preserve active profiles and evidence, then remeasure. If still high, do not launch; report what remains. Never delete user/shared files to make a browser fit.
 - **Maintain headless Chrome:**
   - one shared instance per task; never one per subagent;
   - every agent closes its own tabs when done;
